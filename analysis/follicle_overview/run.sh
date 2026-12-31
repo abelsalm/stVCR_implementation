@@ -7,5 +7,5 @@
 # usage: sbatch --job-name=<script> run.sh <script>.py    (commit and push first)
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK MPLBACKEND=Agg NUMBA_CACHE_DIR=/tmp/numba_$SLURM_JOB_ID
 cd /data-master/code/stVCR_implementation/analysis/follicle_overview
-echo "commit $(git rev-parse --short HEAD)"
+echo "commit ${COMMIT:-unknown}"
 exec ${PY:-/data-master/conda/envs/stvcr/bin/python} -W ignore "$@"
