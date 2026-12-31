@@ -19,24 +19,27 @@ M = np.stack([T[ok & (c.Structure == k).values].mean(0) for k in ORDER]); pd.Dat
 spec = np.log2((M + .02) / (np.stack([(M.sum(0) - M[i]) / (len(ORDER) - 1) for i in range(len(ORDER))]) + .02))
 for i, k in enumerate(ORDER): print(k, [f"{genes[j]}({M[i, j]:.2f})" for j in np.argsort(-spec[i] * (M[i] > .1))[:7]])
 # 3. which ruler? variance of each gene explained by 20 equal-population bins of each coordinate, WT, follicle bootstrap
-sel = np.where(ok & wt & (c.depth > -20).values)[0]; cc = c.iloc[sel]; G = lt[sel]; keep = np.where(G.mean(0) > .03)[0]; G = G[:, keep]
-def bins(v): return np.clip(np.searchsorted(np.quantile(v, np.linspace(0, 1, 21)[1:-1]), v), 0, 19)
-co = {"surface": bins(cc.depth.values), "tip": bins(cc.tip.values), "relative": bins(cc.rel.values)}
-hf = pd.factorize(cc.HF)[0]; nh = hf.max() + 1
-# per follicle sufficient statistics so the bootstrap is instantaneous
-ss = {}
-for k, b in co.items():
-    ix = hf * 20 + b; ss[k] = (np.bincount(ix, minlength=nh * 20).reshape(nh, 20), np.stack([np.bincount(ix, G[:, j], minlength=nh * 20) for j in range(G.shape[1])], 1).reshape(nh, 20, -1))
-n1 = np.bincount(hf); s1 = np.stack([np.bincount(hf, G[:, j]) for j in range(G.shape[1])], 1); s2 = np.stack([np.bincount(hf, G[:, j] ** 2) for j in range(G.shape[1])], 1)
-def r2(w):
-    N = w @ n1; mu = w @ s1 / N; V = w @ s2 / N - mu ** 2; o = []
-    for k in co: n, s = ss[k]; nb = w @ n; sb = np.tensordot(w, s, 1); o.append(((sb ** 2 / np.maximum(nb, 1)[:, None]).sum(0) / N - mu ** 2) / V)
-    return np.array(o)
-R = r2(np.ones(nh)); B = np.array([r2(np.bincount(rng.integers(0, nh, nh), minlength=nh).astype(float)) for _ in range(200)])
-best = R.argmax(0); conf = (B.argmax(1) == best).mean(0); names = list(co)
-ru = pd.DataFrame(R.T, columns=names); ru["gene"] = [genes[j] for j in keep]; ru["best"] = [names[b] for b in best]; ru["conf"] = conf; ru["max"] = R.max(0); ru = ru.sort_values("max", ascending=False)
-ru.to_csv(OUT + "tables/ruler_by_gene.csv", index=False); print(ru.head(25).round(3).to_string()); s = ru[(ru["max"] > .03)]; print("genes with >3% explained", len(s), s.best.value_counts().to_dict(), "| confident >95%:", s[s.conf > .95].best.value_counts().to_dict()); print("mean R2 over those", s[names].mean().round(4).to_dict())
-out["ruler"] = ru.round(4).to_dict("list")
+def ruler(tag, subset):
+    sel = np.where(ok & wt & (c.depth > -20).values & subset)[0]; cc = c.iloc[sel]; G = lt[sel]; keep = np.where(G.mean(0) > .03)[0]; G = G[:, keep]
+    def bins(v): return np.clip(np.searchsorted(np.quantile(v, np.linspace(0, 1, 21)[1:-1]), v), 0, 19)
+    co = {"surface": bins(cc.depth.values), "tip": bins(cc.tip.values), "relative": bins(cc.rel.values)}
+    hf = pd.factorize(cc.HF)[0]; nh = hf.max() + 1
+    # per follicle sufficient statistics so the bootstrap is instantaneous
+    ss = {}
+    for k, b in co.items():
+        ix = hf * 20 + b; ss[k] = (np.bincount(ix, minlength=nh * 20).reshape(nh, 20), np.stack([np.bincount(ix, G[:, j], minlength=nh * 20) for j in range(G.shape[1])], 1).reshape(nh, 20, -1))
+    n1 = np.bincount(hf); s1 = np.stack([np.bincount(hf, G[:, j]) for j in range(G.shape[1])], 1); s2 = np.stack([np.bincount(hf, G[:, j] ** 2) for j in range(G.shape[1])], 1)
+    def r2(w):
+        N = w @ n1; mu = w @ s1 / N; V = w @ s2 / N - mu ** 2; o = []
+        for k in co: n, s = ss[k]; nb = w @ n; sb = np.tensordot(w, s, 1); o.append(((sb ** 2 / np.maximum(nb, 1)[:, None]).sum(0) / N - mu ** 2) / V)
+        return np.array(o)
+    R = r2(np.ones(nh)); B = np.array([r2(np.bincount(rng.integers(0, nh, nh), minlength=nh).astype(float)) for _ in range(200)])
+    best = R.argmax(0); conf = (B.argmax(1) == best).mean(0); names = list(co)
+    ru = pd.DataFrame(R.T, columns=names); ru["gene"] = [genes[j] for j in keep]; ru["best"] = [names[b] for b in best]; ru["conf"] = conf; ru["max"] = R.max(0); ru = ru.sort_values("max", ascending=False)
+    ru.to_csv(OUT + f"tables/ruler_by_gene_{tag}.csv", index=False); print(tag, ru.head(14).round(3).to_string()); s = ru[(ru["max"] > .03)]; print("genes with >3% explained", len(s), s.best.value_counts().to_dict(), "| confident >95%:", s[s.conf > .95].best.value_counts().to_dict()); print("mean R2 over those", s[names].mean().round(4).to_dict())
+    return ru.round(4).to_dict("list")
+LOWER = ["Lower_bulge", "ORS", "Matrix", "IRS", "mCP", "Hairshaft", "DC/DP", "Lower_fibroblast", "Bulb_melanocyte"]
+out["ruler"] = ruler("all", np.ones(len(c), bool)); out["ruler_lower"] = ruler("lower", c.Structure.isin(LOWER).values)
 # same question for cell type boundaries: median depth of each structure in a follicle versus follicle length
 sc = {}
 for q in ["WT", "KO"]:
@@ -48,7 +51,7 @@ for q in ["WT", "KO"]:
         sc[f"{q}|{k}"] = dict(slope=a_, lo=np.quantile(b, .025), hi=np.quantile(b, .975), n=len(z), rel=(z.d / z.L).mean(), icpt=i_, **{f"sd_{x}": v for x, v in sd.items()}, L=z.L.round(1).tolist(), d=z.d.round(1).tolist())
 print(pd.DataFrame(sc).T.drop(columns=["L", "d"]).astype(float).round(2).to_string()); out["scaling"] = sc
 # 4. neighbours: 6 nearest cells within the follicle, observed over expected (labels shuffled inside each follicle)
-lab = pd.Categorical(c.Structure, ORDER).codes; P = c[["X", "Y", "depth"]].values; NN = np.zeros((len(c), 6), int); D1 = np.zeros(len(c))
+lab = pd.Categorical(c.Structure, ORDER).codes.astype(int); P = c[["X", "Y", "depth"]].values; NN = np.zeros((len(c), 6), int); D1 = np.zeros(len(c))
 for _, ix in c.groupby("HF").indices.items(): d, j = cKDTree(P[ix]).query(P[ix], 7); NN[ix] = ix[j[:, 1:]]; D1[ix] = d[:, 1]
 np.save(OUT + "cache/nn6.npy", NN); print("nearest neighbour distance um, quartiles by window", {WNAMES[w]: np.quantile(D1[c.w == w], [.25, .5, .75]).round(1).tolist() for w in range(5)}); out["nnd"] = np.median(D1)
 def cont(l, m): return np.bincount((l[m][:, None] * 16 + l[NN[m]]).ravel(), minlength=256).reshape(16, 16).astype(float)

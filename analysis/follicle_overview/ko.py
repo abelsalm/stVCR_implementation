@@ -25,5 +25,5 @@ big = e[e.sep & (e.log2fc.abs() > .58)]; print("tests", len(e), "q<0.1:", (e.q <
 cnt = []
 for a in combinations(range(6), 3):
     if 0 not in a or a == (0, 1, 2): continue
-    b = [i for i in range(6) if i not in a]; L = np.log2(np.maximum(e[SM].values.T, 0) + .02); dd = L[b].mean(0) - L[list(a)].mean(0); s_ = (L[b].min(0) > L[list(a)].max(0)) | (L[b].max(0) < L[list(a)].min(0)); cnt.append(int((s_ & (abs(dd) > .58)).sum()))
+    b = [i for i in range(6) if i not in a]; L = np.log2(np.maximum(e[SM].values.T, 0) + .02); dd = L[b].mean(0) - L[list(a)].mean(0); s_ = (L[b].min(0) > L[list(a)].max(0)) | (L[b].max(0) < L[list(a)].min(0)); cnt.append(int((s_ & (abs(dd) > .58)).sum())); print('  regrouping', [SM[i] for i in a], 'vs', [SM[i] for i in b], cnt[-1], e.gene[s_ & (abs(dd) > .58)].value_counts().head(6).to_dict())
 print("same count for the 9 wrong groupings of mice:", sorted(cnt)); out.update(n_tests=len(e), n_big=len(big), null=cnt, n_q10=int((e.q < .1).sum()), top=e[e.sep].head(400).round(4).to_dict("list")); save("ko", out)
