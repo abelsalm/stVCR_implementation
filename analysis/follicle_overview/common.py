@@ -29,7 +29,7 @@ NCPU = int(os.environ.get("SLURM_CPUS_PER_TASK", "2"))
 def load(which="new"):
     c = pd.read_parquet(f"{OUT}cache/{which}_cells.parquet")
     z = np.load(f"{OUT}cache/{which}_counts.npz", allow_pickle=False)
-    return c, z["X"], z["T"], list(z["genes"])
+    return c, z["X"], z["T"], [str(g) for g in z["genes"]]
 
 
 def window(pt):
