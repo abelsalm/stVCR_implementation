@@ -1,0 +1,24 @@
+# stVCR environment (Python 3.10). The GPU driver on ngpu02/03 supports CUDA 12.3, hence the cu121 build of torch.
+--extra-index-url https://download.pytorch.org/whl/cu121
+torch==2.5.1+cu121
+numpy<2
+scipy
+pandas
+scikit-learn
+anndata
+scanpy
+POT
+torchdiffeq
+TorchDiffEqPack
+matplotlib
+seaborn
+plotly
+pyvista
+networkx
+gseapy
+tqdm
+ipython
+ipykernel
+imageio
+pyarrow
+statsmodels
