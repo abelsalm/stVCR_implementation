@@ -1,4 +1,18 @@
-import spateo as spt
+# spateo is heavy and only needed to draw 3D videos: stVCR must stay importable (and trainable) without it.
+try:
+    import spateo as spt
+    from spateo.plotting.static.three_d_plot.three_dims_plotter import (
+        _set_jupyter,
+        add_legend,
+        add_model,
+        add_outline,
+        add_text,
+        create_plotter,
+        output_plotter,
+        save_plotter,
+    )
+except ImportError:
+    spt = None
 import pyvista as pv
 from IPython.display import Image, display
 
@@ -13,16 +27,7 @@ except ImportError:
 import numpy as np
 from pyvista import MultiBlock, Plotter, PolyData, UnstructuredGrid
 
-from spateo.plotting.static.three_d_plot.three_dims_plotter import (
-    _set_jupyter,
-    add_legend,
-    add_model,
-    add_outline,
-    add_text,
-    create_plotter,
-    output_plotter,
-    save_plotter,
-)
+
 
 def wrap_to_plotter(
     plotter: Plotter,
