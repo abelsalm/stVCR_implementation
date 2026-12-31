@@ -75,10 +75,12 @@ for k in ORDER: polar(k, np.ones(len(c)), (c.Structure == k).values)
 for g in genes:
     if X[:, gi[g]].mean() > .03: polar("gene " + g, T[:, gi[g]].astype(float), ok)
 pol = pd.DataFrame(pol).sort_values("T2", ascending=False); pol.to_csv(OUT + "tables/polarity.csv", index=False); print("side-preference (T2 >14 is roughly p<0.001)\n", pol.head(22).round(2).to_string(), "\nShh:", pol[pol.name == "gene Shh"].round(2).to_string()); out["polarity"] = pol.head(60).to_dict("list")
-# 6. division: cells with 2+ transcripts among Cdc20, Ube2c, Rrm2
-cy = X[:, [gi[g] for g in CYCLE]].sum(1) >= 2; t = pd.DataFrame(dict(k=c.Structure, w=c.w, G=c.Group, cy=cy)); z = t.groupby(["G", "k", "w"]).cy.agg(["mean", "size"]); z["mean"] = z["mean"].where(z["size"] >= 30)
-print("dividing fraction\n", z["mean"].unstack().loc["WT"].loc[ORDER].round(3).to_string()); out["cycle"] = {q: z["mean"].unstack().loc[q].loc[ORDER].values for q in ["WT", "KO"]}
-hz = {}
-for q in ["WT", "KO"]:
-    m = (c.Group == q).values & (c.CellType == "Keratinocyte").values; ix = (tb * 24 + db)[m]; nn = np.bincount(ix, minlength=192); hz[q] = np.where(nn >= 15, np.bincount(ix, cy[m], minlength=192) / np.maximum(nn, 1), np.nan)
-out["cycle_map"] = hz; save("space", out)
+# 5b. stricter test: Shh inside matrix cells only, relative to the centre of the matrix cells of the same follicle and slice
+mx = (c.Structure == "Matrix").values & ok; k2 = key[mx]; n2 = np.bincount(k2, minlength=key.max() + 1); cx, cy_ = [np.bincount(k2, c[a].values[mx], minlength=len(n2)) / np.maximum(n2, 1) for a in "XY"]
+z = pd.DataFrame(dict(HF=c.HF[mx], S=c.Sample[mx], w=T[mx, gi["Shh"]].astype(float), x=c.X[mx] - cx[k2], y=c.Y[mx] - cy_[k2])); z = z[z.w > 0]; z["x"] *= z.w; z["y"] *= z.w; z = z.groupby("HF").agg(S=("S", "first"), x=("x", "sum"), y=("y", "sum"), w=("w", "sum"), k=("w", "size")); z = z[z.k >= 3]; z["x"] /= z.w; z["y"] /= z.w
+t = z.groupby("S")[["x", "y"]].agg(["mean", "sem", "size"]).round(2); print("Shh inside matrix: mean displacement in um per mouse\n", t.to_string()); out["shh_matrix"] = dict(mouse=list(t.index), x=t["x"]["mean"].values, xsem=t["x"]["sem"].values, y=t["y"]["mean"].values, ysem=t["y"]["sem"].values, n=t["x"]["size"].values)
+# 6. division signal: mean Ube2c + Rrm2 transcripts out of 20, per structure; the mouse is the unit for the range
+cy = T[:, [gi[g] for g in CYCLE]].sum(1).astype(float); t = pd.DataFrame(dict(k=c.Structure, w=c.w, G=c.Group, S=c.Sample, cy=cy))[ok]
+z = t.groupby(["G", "k", "w"]).cy.agg(["mean", "size"]); z["mean"] = z["mean"].where(z["size"] >= 50); out["cycle"] = {q: z["mean"].unstack().loc[q].loc[ORDER].values for q in ["WT", "KO"]}; print("division signal WT\n", z["mean"].unstack().loc["WT"].loc[ORDER].round(3).to_string())
+u = t.groupby(["k", "S"]).cy.mean().unstack().loc[ORDER]; print(u.round(3).to_string()); out["cycle_mouse"] = u.round(4).to_dict("list")
+save("space", out)

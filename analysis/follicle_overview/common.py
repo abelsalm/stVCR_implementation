@@ -22,7 +22,7 @@ ORDER = ["Epi-suprabasal", "uHF-basal", "uHF-supra", "Upper_bulge", "Lower_bulge
          "DC/DP", "Upper_fibroblast", "Lower_fibroblast", "Epidermal_melanocyte", "Bulge_melanocyte", "Bulb_melanocyte"]
 WINDOWS = [0, .2, .35, .5, .7, 1.0]          # five developmental windows used for summaries
 WNAMES = ["0-0.2", "0.2-0.35", "0.35-0.5", "0.5-0.7", "0.7-1"]
-CYCLE = ["Cdc20", "Ube2c", "Rrm2"]           # genes switched on in dividing cells
+CYCLE = ["Ube2c", "Rrm2"]                    # division genes; Cdc20 left out: it is detected everywhere (see check_division.py)
 NCPU = int(os.environ.get("SLURM_CPUS_PER_TASK", "2"))
 
 

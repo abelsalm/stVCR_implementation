@@ -5,7 +5,7 @@ from sklearn.linear_model import RidgeCV
 from sklearn.preprocessing import StandardScaler, SplineTransformer
 from sklearn.pipeline import make_pipeline
 rng = np.random.default_rng(1); c, X, T, genes = load(); gi = {g: i for i, g in enumerate(genes)}
-cyc = X[:, [gi[g] for g in CYCLE]].sum(1); c["cyc"] = cyc >= 2
+c["cyc"] = np.where(c.ok & (c.Structure == "Matrix"), T[:, [gi[g] for g in CYCLE]].sum(1), np.nan)
 S = pd.crosstab(c.HF, c.Structure)[ORDER]
 g = c.groupby("HF"); h = g.agg(pt=("pt", "first"), Group=("Group", "first"), Sample=("Sample", "first"), n=("cell", "size"), L=("L", "first"), Ladj=("Ladj", "first"), tx=("total", "median"), cyc=("cyc", "mean"))
 kc = c[c.CellType == "Keratinocyte"]
