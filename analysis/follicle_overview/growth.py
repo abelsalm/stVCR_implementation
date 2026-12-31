@@ -14,7 +14,7 @@ h.join(S).to_csv(OUT + "tables/follicles.csv")
 grid = np.linspace(0, 1, 26)
 def trend(x, y, B=200, frac=.45):
     x, y = np.asarray(x, float), np.asarray(y, float); m = np.isfinite(y); x, y = x[m], y[m]; lo, hi = np.quantile(x, [.01, .99]); gr = grid[(grid >= lo) & (grid <= hi)]
-    f = lambda i: lowess(y[i], x[i], frac=frac, xvals=gr)
+    f = lambda i: lowess(y[i], x[i], frac=frac, it=0, xvals=gr)   # it=0: plain local average; the robust version erases rare cell types
     b = np.array([f(rng.integers(0, len(x), len(x))) for _ in range(B)])
     return dict(x=gr, y=f(np.arange(len(x))), lo=np.nanquantile(b, .025, 0), hi=np.nanquantile(b, .975, 0))
 out = {"follicles": h.reset_index().to_dict("list"), "trend": {}, "frac": {}, "count": {}}
